@@ -22,9 +22,9 @@ create table Operator (
 );
 
 create table Vid_izdeliya (
-    id_vida serial primary key,
-    naimenovanie varchar(150) not null,
-    oboznachenie varchar(50)
+    id_vida serial primary key, 
+    naimenovanie varchar(150) not null, -- расшифр
+    oboznachenie varchar(15) -- ФТБЦСК
 );
 
 create table Izdelie (
@@ -36,7 +36,7 @@ create table Izdelie (
 
 create table Vid_ispytaniya (
     id_vida_isp serial primary key,
-    naimenovanie varchar(150) not null, 
+    naimenovanie varchar(50) not null, -- наладочные, АИ, ПСИ, КИ
     opisanie TEXT
 );
 
@@ -53,17 +53,20 @@ create table Blok (
     naimenovanie varchar(50) not null
 );
 
-create table Obrabotka_parametra (
+create table Obrabotka (
     id_obrabotki serial primary key,
-    tip_rezultata varchar(50) not null
+    naimenovanie varchar(30) not null, -- осн/рез, соответствие, код загрузки
+	min_znach int not null, -- 0, 0, 0
+	max_znach int not null, -- 1, 1, 15
+	podpis_min varchar(30), -- основной, не соотв, null
+	podpis_max varchar(30) -- резервный, соотв, null
 );
 
 create table Parametr (
     id_parametra serial primary key,
     id_bloka int not null references Blok(id_bloka) on delete cascade,
-    id_obrabotki int not null references Obrabotka_parametra(id_obrabotki),
-    naimenovanie varchar(100) not null,
-    znachenie decimal(10, 2) 
+    id_obrabotki int not null references Obrabotka(id_obrabotki),
+    naimenovanie varchar(30) not null -- номер модуля/номер версии/код загрузки
 );
 
 create table Rezultat_obrabotki (

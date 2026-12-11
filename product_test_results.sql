@@ -53,11 +53,11 @@ create table Blok (
     naimenovanie varchar(50) not null
 );
 
-create table Obrabotka (
-    id_obrabotki serial primary key,
+create table Tip_rezultata (
+    id_tipa serial primary key,
     naimenovanie varchar(30) not null, -- осн/рез, соответствие, код загрузки
-	min_znach int not null, -- 0, 0, 0
-	max_znach int not null, -- 1, 1, 15
+	min_znach smallint not null, -- 0, 0, 0
+	max_znach smallint not null, -- 1, 1, 15
 	podpis_min varchar(30), -- основной, не соотв, null
 	podpis_max varchar(30) -- резервный, соотв, null
 );
@@ -65,7 +65,7 @@ create table Obrabotka (
 create table Parametr (
     id_parametra serial primary key,
     id_bloka int not null references Blok(id_bloka) on delete cascade,
-    id_obrabotki int not null references Obrabotka(id_obrabotki),
+    id_tipa int not null references Tip_rezultata(id_tipa),
     naimenovanie varchar(30) not null -- номер модуля/номер версии/код загрузки
 );
 
@@ -73,5 +73,6 @@ create table Rezultat_obrabotki (
     id_rezultata serial primary key,
     id_ispytaniya int not null references Ispytanie(id_ispytaniya) on delete cascade,
     id_parametra int not null references Parametr(id_parametra) on delete cascade,
-    data_obrabotki timestamp default current_timestamp
+    znachenie smallint not null,
+	data_obrabotki timestamp default current_timestamp
 );

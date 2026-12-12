@@ -22,16 +22,16 @@ create table Operator (
 );
 
 create table Vid_izdeliya (
-    id_vida serial primary key, 
+    id_vida_izd serial primary key, 
     naimenovanie varchar(150) not null, -- расшифр
     oboznachenie varchar(15) -- ФТБЦСК
 );
 
 create table Izdelie (
     id_izdeliya serial primary key,
-    id_vida int not null references Vid_izdeliya(id_vida),
+    id_vida_izd int not null references Vid_izdeliya(id_vida_izd),
     zavodskoy_nomer varchar(50) not null unique,
-    data_izg DATE
+    data_izg DATE not null
 );
 
 create table Vid_ispytaniya (

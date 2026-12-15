@@ -1,3 +1,17 @@
+-- Полная очистка всех таблиц с обнулением счетчиков SERIAL
+TRUNCATE TABLE
+    rezultat_obrabotki,
+    ispytanie,
+    parametr,
+    blok,
+    izdelie,
+    operator,
+    tip_rezultata,
+    vid_ispytaniya,
+    vid_izdeliya,
+    dolzhnost,
+    otdel
+RESTART IDENTITY CASCADE;
 -- =====================================================================
 -- БЛОК 1. ОЧИСТКА БАЗЫ И СОЗДАНИЕ ТАБЛИЦ
 -- =====================================================================
@@ -537,6 +551,67 @@ BEFORE DELETE ON ispytanie
 FOR EACH ROW
 EXECUTE FUNCTION fn_prevent_delete_ispytanie();
 
+-- =====================================================================
+-- ПРОВЕРКА РАБОТЫ ТРИГГЕРОВ. ДОПОЛНИТЕЛЬНЫЕ ТЕСТОВЫЕ ДАННЫЕ
+-- =====================================================================
+-- Дополнительное испытание для изделия TM-0001 (id_izdeliya = 1):
+-- КИ (id_vida_isp = 4), оператор Кузнецов (id_operatora = 2).
+-- Демонстрирует, что одно изделие может проходить несколько видов испытаний.
+INSERT INTO ispytanie (id_izdeliya, id_vida_isp, id_operatora)
+VALUES (1, 4, 2);
+-- Результаты дополнительного испытания 
+INSERT INTO rezultat_obrabotki (id_ispytaniya, id_parametra, znachenie) VALUES
+    (6, 1, 1),
+    (6, 2, 1),
+    (6, 3, 10);
+
+-- ПРОВЕРКА ТРИГГЕРА Т1 (проверка диапазона)
+-- Сценарий 1: код загрузки вне диапазона 0–15 (id_parametra = 3)
+-- ОЖИДАЕТСЯ ОШИБКА:
+-- "ОШИБКА Т1: Значение 99 вне диапазона (0 до 15) для типа "Код загрузки""
+INSERT INTO rezultat_obrabotki (id_ispytaniya, id_parametra, znachenie)
+VALUES (1, 3, 99);
+-- Сценарий 2: номер модуля вне диапазона 0–1 (id_parametra = 1)
+-- ОЖИДАЕТСЯ ОШИБКА:
+-- "ОШИБКА Т1: Значение 5 вне диапазона (0 до 1) для типа "Номер модуля""
+INSERT INTO rezultat_obrabotki (id_ispytaniya, id_parametra, znachenie)
+VALUES (1, 1, 5);
+-- Сценарий 3: UPDATE существующей записи на некорректное значение
+-- ОЖИДАЕТСЯ ОШИБКА Т1 (триггер срабатывает на INSERT OR UPDATE)
+UPDATE rezultat_obrabotki
+SET znachenie = 99
+WHERE id_rezultata = 3;
+
+-- ПРОВЕРКА ТРИГГЕРА Т2 (автозаполнение даты)
+-- Явно передаём NULL в data_obrabotki — триггер Т2 подставит CURRENT_TIMESTAMP
+INSERT INTO rezultat_obrabotki (id_ispytaniya, id_parametra, znachenie, data_obrabotki)
+VALUES (6, 1, 0, NULL);
+-- Убеждаемся, что дата заполнена автоматически (не NULL)
+SELECT
+    id_rezultata,
+    data_obrabotki
+FROM
+    rezultat_obrabotki
+WHERE
+    id_ispytaniya = 6
+ORDER BY
+    id_rezultata DESC
+LIMIT 1;
+
+-- ПРОВЕРКА ТРИГГЕРА Т3 (защита от удаления)
+-- У испытания id_ispytaniya = 1 есть результаты → удаление запрещено
+-- ОЖИДАЕТСЯ ОШИБКА:
+-- "ОШИБКА Т3: Нельзя удалить испытание 1, так как для него уже внесены результаты!"
+DELETE FROM ispytanie
+WHERE id_ispytaniya = 1;
+-- Для сравнения: удаление испытания без результатов должно пройти успешно.
+-- Создаём «пустое» испытание и удаляем его:
+INSERT INTO ispytanie (id_izdeliya, id_vida_isp, id_operatora)
+VALUES (5, 1, 1);
+
+DELETE FROM ispytanie
+WHERE id_ispytaniya = (SELECT MAX(id_ispytaniya) FROM ispytanie);
+
 
 -- =====================================================================
 -- БЛОК 5. ХРАНИМЫЕ ПРОЦЕДУРЫ
@@ -653,7 +728,7 @@ $$ LANGUAGE plpgsql;
 
 
 -- =====================================================================
--- БЛОК 6. РОЛИ И ПРАВА ДОСТУПА 
+-- БЛОК 6. РОЛИ И ПРАВА ДОСТУПА (DCL / АДМИНИСТРИРОВАНИЕ)
 -- =====================================================================
 -- Создание ролей-пользователей
 CREATE ROLE admin_db      WITH LOGIN PASSWORD 'admin123' SUPERUSER;
